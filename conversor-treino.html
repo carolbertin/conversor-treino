@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Conversor de Treino</title>
+<script src="https://cdn.sheetjs.com/xlsx-latest/package/dist/xlsx.full.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0f0f0f;
+    --surface: #171717;
+    --surface2: #1f1f1f;
+    --border: #2a2a2a;
+    --border2: #333;
+    --text: #f0f0f0;
+    --muted: #777;
+    --accent: #c8f060;
+    --accent-dim: #9bbf3a;
+    --danger: #ff5b5b;
+    --success: #c8f060;
+    --mono: 'DM Mono', monospace;
+    --sans: 'DM Sans', sans-serif;
+  }
+
+  body {
+    font-family: var(--sans);
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem 1rem;
+  }
+
+  .wrap {
+    width: 100%;
+    max-width: 520px;
+  }
+
+  header {
+    margin-bottom: 2.5rem;
+  }
+
+  .label {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+
+  h1 {
+    font-size: 28px;
+    font-weight: 300;
+    color: var(--text);
+    line-height: 1.2;
+  }
+
+  h1 span {
+    color: var(--accent);
+    font-weight: 600;
+  }
+
+  .drop-zone {
+    border: 1px dashed var(--border2);
+    border-radius: 12px;
+    padding: 3rem 2rem;
+    text-align: center;
+    cursor: pointer;
+    transition: border-color 0.2s, background 0.2s;
+    position: relative;
+    background: var(--surface);
+  }
+
+  .drop-zone:hover, .drop-zone.over {
+    border-color: var(--accent);
+    background: var(--surface2);
+  }
+
+  .drop-zone input {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: pointer;
+    width: 100%;
+    height: 100%;
+  }
+
+  .drop-icon {
+    width: 48px;
+    height: 48px;
+    margin: 0 auto 16px;
+    border: 1px solid var(--border2);
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--surface2);
+    transition: border-color 0.2s;
+  }
+
+  .drop-zone:hover .drop-icon {
+    border-color: var(--accent);
+  }
+
+  .drop-icon svg {
+    width: 22px;
+    height: 22px;
+    stroke: var(--muted);
+    transition: stroke 0.2s;
+  }
+
+  .drop-zone:hover .drop-icon svg {
+    stroke: var(--accent);
+  }
+
+  .drop-title {
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--text);
+    margin-bottom: 4px;
+  }
+
+  .drop-sub {
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  .drop-sub span {
+    font-family: var(--mono);
+    color: var(--accent-dim);
+  }
+
+  .status {
+    display: none;
+    margin-top: 1rem;
+    padding: 12px 16px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-family: var(--mono);
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--muted);
+    line-height: 1.5;
+  }
+
+  .status.success { border-color: #2a3d0a; color: var(--accent); background: #151e08; }
+  .status.error   { border-color: #3d1010; color: var(--danger); background: #1e0a0a; }
+  .status.loading { border-color: var(--border2); color: var(--muted); }
+
+  .preview {
+    display: none;
+    margin-top: 1.5rem;
+  }
+
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 1.25rem;
+  }
+
+  .chip {
+    font-family: var(--mono);
+    font-size: 11px;
+    padding: 4px 10px;
+    border-radius: 4px;
+    background: var(--surface2);
+    border: 1px solid var(--border2);
+    color: var(--muted);
+    letter-spacing: 0.05em;
+  }
+
+  .dl-btn {
+    width: 100%;
+    padding: 14px;
+    border-radius: 8px;
+    border: none;
+    background: var(--accent);
+    color: #0f0f0f;
+    font-family: var(--sans);
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    transition: background 0.15s, transform 0.1s;
+  }
+
+  .dl-btn:hover { background: #d4f570; }
+  .dl-btn:active { transform: scale(0.99); }
+
+  .dl-btn svg {
+    width: 16px;
+    height: 16px;
+    stroke: #0f0f0f;
+    stroke-width: 2.5;
+  }
+
+  .reset-btn {
+    width: 100%;
+    margin-top: 10px;
+    padding: 10px;
+    border-radius: 8px;
+    border: 1px solid var(--border2);
+    background: transparent;
+    color: var(--muted);
+    font-family: var(--sans);
+    font-size: 13px;
+    cursor: pointer;
+    transition: color 0.15s, border-color 0.15s;
+  }
+
+  .reset-btn:hover { color: var(--text); border-color: var(--border2); }
+
+  .stats {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 1.25rem;
+  }
+
+  .stat {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px 14px;
+  }
+
+  .stat-val {
+    font-family: var(--mono);
+    font-size: 22px;
+    color: var(--accent);
+    font-weight: 500;
+    line-height: 1;
+    margin-bottom: 4px;
+  }
+
+  .stat-label {
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  footer {
+    margin-top: 3rem;
+    font-size: 12px;
+    color: #444;
+    font-family: var(--mono);
+    text-align: center;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+  }
+  .loading-dot {
+    display: inline-block;
+    animation: pulse 1.2s ease-in-out infinite;
+  }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header>
+    <p class="label">Personal trainer</p>
+    <h1>Conversor de<br><span>planilha de treino</span></h1>
+  </header>
+
+  <div class="drop-zone" id="dropZone"
+    ondragover="ev(event,'over')"
+    ondragleave="ev(event,'leave')"
+    ondrop="ev(event,'drop')">
+    <input type="file" accept=".xlsx" onchange="handleFile(this.files[0])">
+    <div class="drop-icon">
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+        <polyline points="14 2 14 8 20 8"/>
+        <line x1="12" y1="18" x2="12" y2="12"/>
+        <polyline points="9 15 12 12 15 15"/>
+      </svg>
+    </div>
+    <p class="drop-title">Arraste a planilha aqui</p>
+    <p class="drop-sub">ou clique para selecionar &nbsp;·&nbsp; <span>.xlsx</span></p>
+  </div>
+
+  <div class="status" id="status"></div>
+
+  <div class="preview" id="preview">
+    <div class="stats">
+      <div class="stat">
+        <div class="stat-val" id="statTreinos">—</div>
+        <div class="stat-label">treinos detectados</div>
+      </div>
+      <div class="stat">
+        <div class="stat-val" id="statExercicios">—</div>
+        <div class="stat-label">exercícios no total</div>
+      </div>
+    </div>
+    <div class="chips" id="chips"></div>
+    <button class="dl-btn" onclick="downloadXLSX()">
+      <svg viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+        <polyline points="7 10 12 15 17 10"/>
+        <line x1="12" y1="15" x2="12" y2="3"/>
+      </svg>
+      Baixar planilha organizada
+    </button>
+    <button class="reset-btn" onclick="reset()">Converter outra planilha</button>
+  </div>
+
+  <footer>funciona offline · nenhum dado é enviado para servidores</footer>
+</div>
+
+<script>
+let treinosData = [];
+let nomeArquivo = 'treino';
+const DESCANSO = 'Feeder/aquecimento: 90s | Work set: >2min';
+
+function ev(e, type) {
+  e.preventDefault();
+  const dz = document.getElementById('dropZone');
+  if (type === 'over')  dz.classList.add('over');
+  if (type === 'leave') dz.classList.remove('over');
+  if (type === 'drop') {
+    dz.classList.remove('over');
+    const file = e.dataTransfer.files[0];
+    if (file) handleFile(file);
+  }
+}
+
+async function handleFile(file) {
+  if (!file || !file.name.endsWith('.xlsx')) {
+    showStatus('Selecione um arquivo .xlsx válido.', 'error');
+    return;
+  }
+  nomeArquivo = file.name.replace('.xlsx', '');
+  showStatus('<span class="loading-dot">⬤</span> processando...', 'loading');
+  document.getElementById('preview').style.display = 'none';
+
+  try {
+    treinosData = await parsePlanilha(file);
+    if (!treinosData.length) {
+      showStatus('Nenhuma aba de treino encontrada. Verifique o formato do arquivo.', 'error');
+      return;
+    }
+    const total = treinosData.reduce((s, t) => s + t.exercicios.length, 0);
+    showStatus('✓ arquivo lido com sucesso', 'success');
+
+    document.getElementById('statTreinos').textContent = treinosData.length;
+    document.getElementById('statExercicios').textContent = total;
+    document.getElementById('chips').innerHTML = treinosData.map(t =>
+      `<span class="chip">${t.nome}</span>`).join('');
+    document.getElementById('preview').style.display = 'block';
+  } catch(err) {
+    showStatus('Erro: ' + err.message, 'error');
+  }
+}
+
+function showStatus(msg, type) {
+  const el = document.getElementById('status');
+  el.style.display = 'block';
+  el.className = 'status ' + type;
+  el.innerHTML = msg;
+}
+
+function reset() {
+  treinosData = [];
+  document.getElementById('status').style.display = 'none';
+  document.getElementById('preview').style.display = 'none';
+  document.querySelector('.drop-zone input').value = '';
+}
+
+function downloadXLSX() {
+  const wb = XLSX.utils.book_new();
+  const HEADERS = ['Treino','Exercício','Vídeo Referência','Tipo','Séries','Repetições','RIR','Descanso','Substituto','Vídeo Substituto'];
+
+  for (const treino of treinosData) {
+    const rows = [HEADERS];
+    for (const ex of treino.exercicios) {
+      rows.push([
+        treino.nome, ex.exercicio, ex.video, ex.tipo,
+        ex.series ?? '', ex.repeticoes, ex.rir ?? '',
+        DESCANSO, ex.substituto, ex.videoSubstituto
+      ]);
+    }
+    const ws = XLSX.utils.aoa_to_sheet(rows);
+    ws['!cols'] = [14,36,46,16,8,14,6,30,36,46].map(w => ({ wch: w }));
+    XLSX.utils.book_append_sheet(wb, ws, treino.nome);
+  }
+  XLSX.writeFile(wb, nomeArquivo + '_organizado.xlsx');
+}
+
+async function parsePlanilha(file) {
+  const buffer = await file.arrayBuffer();
+  const workbook = XLSX.read(buffer, { type: 'array' });
+  const treinos = [];
+
+  for (const sheetName of workbook.SheetNames) {
+    const sheet = workbook.Sheets[sheetName];
+    const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '', raw: false });
+    if (!isAbaDeTreino(rows)) continue;
+    const exs = parseExercicios(rows);
+    const subs = parseSubstituicoes(rows);
+    treinos.push({ nome: sheetName, exercicios: mergeSubstitutos(exs, subs) });
+  }
+  return treinos;
+}
+
+function isAbaDeTreino(rows) {
+  let url = false, tipo = false, presc = false;
+  for (let i = 2; i < Math.min(rows.length, 30); i++) {
+    const r = rows[i];
+    if (!r || r.length < 4) continue;
+    if (/^https?:\/\//.test(String(r[0]||''))) url = true;
+    if (/set/i.test(String(r[1]||''))) tipo = true;
+    if (/\dx\s*[\d\-+]/i.test(String(r[3]||''))) presc = true;
+    if (url && tipo && presc) return true;
+  }
+  return false;
+}
+
+function parseExercicios(rows) {
+  const exs = [];
+  for (let i = 2; i < rows.length; i++) {
+    const r = rows[i];
+    if (isSubRow(r)) break;
+    const video = String(r[0]||'').trim();
+    const tipoRaw = String(r[1]||'').trim();
+    const exercicio = String(r[2]||'').trim();
+    const prescricao = String(r[3]||'').trim();
+    if (!exercicio || !tipoRaw) continue;
+    if (/exercíc|isa -|inferior|superior|fullbody|data/i.test(tipoRaw+exercicio)) continue;
+    const tipo = tipoRaw.replace(/\s*\(\d+\)\s*$/, '').trim();
+    const { series, repeticoes, rir } = parsePresc(prescricao);
+    exs.push({ exercicio, video: /^https?:\/\//.test(video) ? video : '', tipo, series, repeticoes, rir, substituto: '', videoSubstituto: '' });
+  }
+  return exs;
+}
+
+function parseSubstituicoes(rows) {
+  const subs = []; let inSub = false;
+  for (const r of rows) {
+    if (isSubRow(r)) { inSub = true; continue; }
+    if (!inSub) continue;
+    const blocos = [
+      { orig: r[4], sub: r[6], vid: r[8] },
+      { orig: r[4], sub: r[5], vid: r[6] },
+      { orig: r[8], sub: r[9], vid: r[10] },
+      { orig: r[12], sub: r[13], vid: r[14] },
+    ];
+    for (const b of blocos) {
+      const orig = String(b.orig||'').trim();
+      const sub  = String(b.sub||'').trim().replace(/^por\s+/i,'').trim();
+      const vid  = String(b.vid||'').trim();
+      if (orig && sub && sub !== orig)
+        subs.push({ original: orig.toLowerCase(), substituto: sub, videoSubstituto: /^https?:\/\//.test(vid) ? vid : '' });
+    }
+  }
+  return subs;
+}
+
+function mergeSubstitutos(exs, subs) {
+  return exs.map(ex => {
+    const nome = ex.exercicio.toLowerCase();
+    const m = subs.find(s => nome.includes(s.original) || s.original.includes(nome));
+    return m ? { ...ex, substituto: m.substituto, videoSubstituto: m.videoSubstituto } : ex;
+  });
+}
+
+function parsePresc(p) {
+  const mS = p.match(/(\d+)\s*[xX]\s*([\d\-+]+)/);
+  const mR = p.match(/\((\d+)\s*RIR\)/i);
+  return { series: mS ? parseInt(mS[1]) : null, repeticoes: mS ? mS[2] : p||'—', rir: mR ? mR[1] : null };
+}
+
+function isSubRow(r) {
+  return r && Object.values(r).some(v => /substitu/i.test(String(v)));
+}
+</script>
+</body>
+</html>
